@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0f172a">
+<meta charset="utf-8"><title>Sullivan (Sully)</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #080b12; color: #f8fafc; max-width: 720px; margin: 16px auto; padding: 0 16px; }
+  .top { display: flex; flex-direction: column; align-items: center; margin-bottom: 12px; }
+  #frame { position: relative; width: 290px; height: 330px; border-radius: 18px; border: 2px solid #334155; background: #0f1320; box-shadow: 0 10px 30px rgba(0,0,0,0.75); overflow: hidden; transition: box-shadow 0.15s, border-color 0.15s; }
+  #frame.speaking { border-color: #c084fc; box-shadow: 0 0 38px rgba(192,132,252,0.65); }
+  #custom-img { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .up-btn { margin-top: 8px; font-size: 12px; color: #94a3b8; cursor: pointer; text-decoration: underline; }
+  .controls { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 12px 0; }
+  button { padding: 12px 24px; font-size: 15px; font-weight: bold; border-radius: 10px; border: none; cursor: pointer; color: white; }
+  #call-btn { background: #16a34a; }
+  #log { height: 145px; overflow-y: auto; border: 1px solid #283347; border-radius: 12px; padding: 14px; background: #0f1624; }
+  .msg { margin: 8px 0; padding: 9px 13px; border-radius: 10px; line-height: 1.4; }
+  .you { background: #1e293b; }
+  .sully { background: #090d16; border: 1px solid #3b4861; }
+  .bar { display: flex; gap: 8px; margin-top: 10px; }
+  input[type=text] { flex: 1; padding: 11px; border-radius: 8px; border: 1px solid #475569; background: #0f1624; color: white; font-size: 15px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div id="frame">
+      <img id="custom-img" src="/avatar_img" onload="this.style.display='block';document.getElementById('art').style.display='none';">
+      <canvas id="art" width="440" height="500" style="width:290px;height:330px;"></canvas>
+    </div>
+    <h3 style="margin:6px 0 0 0;">Sullivan (Sully)</h3>
+    <label class="up-btn">Upload Custom Portrait Image<input type="file" id="avatar-up" accept="image/*" style="display:none;"></label>
+  </div>
+  <div class="controls">
+    <button id="call-btn">Start Live Call</button>
+    <label><input type="checkbox" id="web-cb"> Search Web</label>
+    <span id="status">Tap Start Live Call to talk hands-free.</span>
+  </div>
+  <div id="log"></div>
+  <div class="bar">
+    <input type="text" id="txt-in" placeholder="Optional text backup...">
+    <button id="send-btn" style="background:#2563eb;padding:11px 18px;">Send</button>
+  </div>
+<script>
+const cvs = document.getElementById("art"), c = cvs.getContext("2d");
+function drawSully(mouthOpen = 0, isSpeaking = false) {
+  const now = performance.now() / 1000, w = cvs.width, h = cvs.height;
+  c.clearRect(0, 0, w, h);
+  const bg = c.createRadialGradient(w/2, h/2-10, 15, w/2, h/2, w*0.75);
+  bg.addColorStop(0, isSpeaking ? "rgba(56,189,248,0.28)" : "rgba(30,58,138,0.22)");
+  bg.addColorStop(1, "rgba(15,23,42,0)");
+  c.fillStyle = bg; c.fillRect(0, 0, w, h);
+
+  const br = Math.sin(now * 2.0) * 2.5;
+  const bob = Math.sin(now * 2.5) * 3.0 + (isSpeaking ? Math.sin(now * 14) * 1.4 : 0);
+  const tilt = Math.sin(now * 1.3) * 0.03 + (isSpeaking ? Math.cos(now * 9) * 0.015 : 0);
+  const sway = Math.sin(now * 2.1 - 0.6) * 5.5;
+
+  c.save(); c.translate(w / 2, h / 2 + 16); c.scale(1.13, 1.13);
+
+  // 1. LONG BACK HAIR
+  c.save(); c.translate(0, bob * 0.7); c.rotate(tilt * 0.7);
+  const bhg = c.createLinearGradient(0, -110, 0, 175);
+  bhg.addColorStop(0, "#090d16"); bhg.addColorStop(0.5, "#1e293b"); bhg.addColorStop(1, "#090d16");
+  c.fillStyle = bhg; c.beginPath();
+  c.moveTo(-68, -72);
+  c.bezierCurveTo(-92, 0, -96 + sway, 95, -84 + sway * 1.4, 175);
+  c.lineTo(-55 + sway * 1.2, 165); c.lineTo(-35 + sway, 175);
+  c.lineTo(35 + sway, 175); c.lineTo(55 + sway * 1.2, 165);
+  c.lineTo(84 + sway * 1.4, 175);
+  c.bezierCurveTo(96 + sway, 95, 92, 0, 68, -72);
+  c.closePath(); c.fill();
+
+  c.strokeStyle = "#334155"; c.lineWidth = 2; c.beginPath();
+  c.moveTo(-76, -15); c.quadraticCurveTo(-82 + sway*0.7, 75, -72 + sway*1.2, 160);
+  c.moveTo(76, -15); c.quadraticCurveTo(82 + sway*0.7, 75, 72 + sway*1.2, 160);
+  c.stroke(); c.restore();
+
+  // 2. BROAD SHOULDERS, LAYERED JACKET & STRONG NECK
+  c.save(); c.translate(0, br);
+  const jg = c.createLinearGradient(-135, 75, 135, 185);
+  jg.addColorStop(0, "#1e293b"); jg.addColorStop(0.5, "#334155"); jg.addColorStop(1, "#0f172a");
+  c.fillStyle = jg; c.beginPath();
+  c.moveTo(-148, 185); c.lineTo(-134, 114); c.quadraticCurveTo(-118, 88, -64, 82);
+  c.lineTo(64, 82); c.quadraticCurveTo(118, 88, 134, 114); c.lineTo(148, 185); c.fill();
+
+  c.strokeStyle = "#475569"; c.lineWidth = 2; c.beginPath();
+  c.moveTo(-128, 112); c.lineTo(-66, 90); c.moveTo(128, 112); c.lineTo(66, 90);
+  c.moveTo(-95, 125); c.lineTo(-82, 185); c.moveTo(95, 125); c.lineTo(82, 185); c.stroke();
+
+  const tg = c.createLinearGradient(0, 86, 0, 185);
+  tg.addColorStop(0, "#b91c1c"); tg.addColorStop(1, "#450a0a");
+  c.fillStyle = tg; c.beginPath();
+  c.moveTo(-46, 84); c.lineTo(46, 84); c.lineTo(36, 185); c.lineTo(-36, 185); c.fill();
+  c.strokeStyle = "rgba(15,23,42,0.45)"; c.lineWidth = 2; c.beginPath();
+  c.moveTo(0, 108); c.lineTo(0, 185); c.moveTo(-26, 132); c.quadraticCurveTo(0, 140, 26, 132); c.stroke();
+
+  c.fillStyle = "#0f172a";
+  c.beginPath(); c.moveTo(-66, 82); c.lineTo(-30, 84); c.lineTo(-15, 152); c.lineTo(-54, 132); c.lineTo(-42, 115); c.lineTo(-62, 106); c.fill();
+  c.beginPath(); c.moveTo(66, 82); c.lineTo(30, 84); c.lineTo(15, 152); c.lineTo(54, 132); c.lineTo(42, 115); c.lineTo(62, 106); c.fill();
+  c.strokeStyle = "#64748b"; c.lineWidth = 1.6; c.beginPath();
+  c.moveTo(-30, 84); c.lineTo(-15, 152); c.moveTo(30, 84); c.lineTo(15, 152); c.stroke();
+  c.fillStyle = "#cbd5e1"; c.beginPath(); c.arc(-46, 125, 3, 0, 6.28); c.arc(46, 125, 3, 0, 6.28); c.fill();
+
+  const ng = c.createLinearGradient(-35, 34, 35, 104);
+  ng.addColorStop(0, "#cbd5e1"); ng.addColorStop(0.5, "#94a3b8"); ng.addColorStop(1, "#64748b");
+  c.fillStyle = ng; c.beginPath();
+  c.moveTo(-34, 32); c.lineTo(34, 32); c.lineTo(44, 90); c.quadraticCurveTo(0, 106, -44, 90); c.fill();
+  c.strokeStyle = "rgba(30,41,59,0.5)"; c.lineWidth = 2.2; c.beginPath();
+  c.moveTo(-28, 46); c.quadraticCurveTo(-16, 72, -6, 92);
+  c.moveTo(28, 46); c.quadraticCurveTo(16, 72, 6, 92); c.stroke();
+  c.fillStyle = "rgba(15,23,42,0.44)"; c.beginPath();
+  c.moveTo(-35, 36); c.lineTo(35, 36); c.lineTo(28, 62); c.lineTo(0, 72); c.lineTo(-28, 62); c.fill();
+  c.restore();
+
+  // 3. HEAD GROUP
+  c.save(); c.translate(0, bob); c.rotate(tilt);
+
+  [-66, 66].forEach((ex, i) => {
+    const d = i === 0 ? -1 : 1;
+    c.fillStyle = "#94a3b8"; c.beginPath();
+    c.moveTo(ex, -24); c.lineTo(ex + d*11, -18); c.lineTo(ex + d*9, 10); c.lineTo(ex, 16); c.fill();
+    c.strokeStyle = "#475569"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(ex + d*4, -14); c.lineTo(ex + d*4, 6); c.stroke();
+  });
+
+  const fg = c.createLinearGradient(-65, -105, 65, 75);
+  fg.addColorStop(0, "#f1f5f9"); fg.addColorStop(0.55, "#cbd5e1"); fg.addColorStop(1, "#94a3b8");
+  c.fillStyle = fg; c.beginPath();
+  c.moveTo(-64, -72); c.lineTo(-66, -16); c.lineTo(-56, 28); c.lineTo(-22, 62);
+  c.lineTo(22, 62); c.lineTo(56, 28); c.lineTo(66, -16); c.lineTo(64, -72);
+  c.quadraticCurveTo(0, -106, -64, -72); c.fill();
+
+  c.fillStyle = "rgba(51,65,85,0.16)";
+  c.beginPath(); c.moveTo(-66,-16); c.lineTo(-46,-4); c.lineTo(-42,32); c.lineTo(-22,62); c.lineTo(-56,28); c.fill();
+  c.beginPath(); c.moveTo(66,-16); c.lineTo(46,-4); c.lineTo(42,32); c.lineTo(22,62); c.lineTo(56,28); c.fill();
+  c.strokeStyle = "rgba(71,85,105,0.5)"; c.lineWidth = 2; c.beginPath(); c.moveTo(-10, 50); c.lineTo(10, 50); c.stroke();
+  c.fillStyle = "rgba(51,65,85,0.24)"; c.beginPath(); c.moveTo(-54,-32); c.lineTo(54,-32); c.lineTo(46,-14); c.lineTo(-46,-14); c.fill();
+
+  c.fillStyle = "rgba(100,116,139,0.32)"; c.beginPath(); c.moveTo(0,-26); c.lineTo(-9,10); c.lineTo(0,14); c.fill();
+  c.strokeStyle = "#475569"; c.lineWidth = 2.4; c.lineCap = "round"; c.beginPath();
+  c.moveTo(0, -24); c.lineTo(-6, 9); c.lineTo(0, 14); c.lineTo(7, 10); c.stroke();
+
+  const bc = now % 3.9, eo = bc > 3.74 ? Math.abs(Math.cos(((bc - 3.74) / 0.16) * Math.PI)) : 1;
+  const lx = Math.sin(now * 0.85) * 3.0, ly = Math.cos(now * 0.65) * 1.2;
+  [-28, 28].forEach((ex, i) => {
+    const d = i === 0 ? -1 : 1, eh = Math.max(1.5, 6.8 * eo);
+    c.save(); c.translate(ex, -20);
+    c.fillStyle = "#fff"; c.beginPath();
+    c.moveTo(-15,0); c.lineTo(-7,-eh); c.lineTo(9,-eh); c.lineTo(15,1); c.lineTo(7,eh*0.85); c.lineTo(-8,eh*0.85); c.closePath(); c.fill();
+    if (eo > 0.25) {
+      c.save(); c.clip();
+      c.fillStyle = "#1e3a8a"; c.beginPath(); c.arc(lx, ly, 6.2, 0, 6.28); c.fill();
+      c.fillStyle = "#090d16"; c.beginPath(); c.arc(lx, ly, 3.0, 0, 6.28); c.fill();
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(lx-2, ly-2, 1.5, 0, 6.28); c.fill();
+      c.restore();
+    }
+    c.strokeStyle = "#0f172a"; c.lineWidth = 2.8; c.beginPath(); c.moveTo(-16,0); c.lineTo(-7,-eh); c.lineTo(10,-eh); c.lineTo(16,1); c.stroke();
+    const bs = isSpeaking ? -1.5 - Math.abs(Math.sin(now * 7)) * 2.2 : 0;
+    c.fillStyle = "#0f172a"; c.beginPath(); c.moveTo(-17*d,-11+bs); c.lineTo(15*d,-15+bs); c.lineTo(16*d,-9+bs); c.lineTo(-15*d,-6+bs); c.fill();
+    c.restore();
+  });
+
+  const oa = isSpeaking ? Math.max(3.5, mouthOpen * 2.1, Math.abs(Math.sin(now * 16)) * 13) : 0;
+  c.save(); c.translate(0, 32);
+  if (oa > 1.5) {
+    c.fillStyle = "#3b0712"; c.beginPath();
+    c.moveTo(-16,0); c.lineTo(-8,-oa*0.35); c.lineTo(8,-oa*0.35); c.lineTo(16,0); c.lineTo(10,oa*0.65); c.lineTo(-10,oa*0.65); c.fill();
+    c.fillStyle = "#e2e8f0"; c.fillRect(-9, -oa*0.25, 18, Math.min(3.5, oa*0.25));
+  } else {
+    c.strokeStyle = "#1e293b"; c.lineWidth = 2.8; c.lineCap = "round"; c.beginPath(); c.moveTo(-16,1); c.lineTo(-5,-1); c.lineTo(5,-1); c.lineTo(16,0); c.stroke();
+    c.strokeStyle = "rgba(71,85,105,0.5)"; c.lineWidth = 2; c.beginPath(); c.moveTo(-8,5); c.lineTo(8,5); c.stroke();
+  }
+  c.restore();
+
+  // 4. MIDDLE-PART CURTAIN BANGS & LONG FLOWING SIDE LOCKS
+  const hg = c.createLinearGradient(-60, -125, 60, -35);
+  hg.addColorStop(0, "#090d16"); hg.addColorStop(0.5, "#1e293b"); hg.addColorStop(1, "#0f172a");
+  c.fillStyle = hg;
+
+  // Left Curtain Part & Sweeping Lock
+  c.beginPath();
+  c.moveTo(0, -82);
+  c.quadraticCurveTo(-22, -122, -56, -108);
+  c.lineTo(-74, -74);
+  c.quadraticCurveTo(-84, 15, -74 + sway * 0.9, 144);
+  c.lineTo(-58 + sway * 0.7, 130);
+  c.quadraticCurveTo(-64, 25, -56, -30);
+  c.quadraticCurveTo(-48, -16, -42 + sway * 0.25, -8);
+  c.quadraticCurveTo(-34, -44, -18, -64);
+  c.quadraticCurveTo(-8, -74, 0, -82);
+  c.fill();
+
+  // Right Curtain Part & Sweeping Lock
+  c.beginPath();
+  c.moveTo(0, -82);
+  c.quadraticCurveTo(22, -122, 56, -108);
+  c.lineTo(74, -74);
+  c.quadraticCurveTo(84, 15, 74 + sway * 0.9, 144);
+  c.lineTo(58 + sway * 0.7, 130);
+  c.quadraticCurveTo(64, 25, 56, -30);
+  c.quadraticCurveTo(48, -16, 42 + sway * 0.25, -8);
+  c.quadraticCurveTo(34, -44, 18, -64);
+  c.quadraticCurveTo(8, -74, 0, -82);
+  c.fill();
+
+  // Center Part Shadow & Curtain Hair Strands
+  c.strokeStyle = "#090d16"; c.lineWidth = 2.5; c.beginPath();
+  c.moveTo(0, -80); c.lineTo(0, -114); c.stroke();
+
+  c.strokeStyle = "#334155"; c.lineWidth = 2.2; c.lineCap = "round"; c.beginPath();
+  c.moveTo(-10, -88); c.quadraticCurveTo(-36, -68, -44 + sway * 0.25, -14);
+  c.moveTo(10, -88); c.quadraticCurveTo(36, -68, 44 + sway * 0.25, -14);
+  c.moveTo(-26, -98); c.quadraticCurveTo(-58, -60, -66 + sway * 0.8, 125);
+  c.moveTo(26, -98); c.quadraticCurveTo(58, -60, 66 + sway * 0.8, 125);
+  c.stroke();
+
+  c.restore(); c.restore();
+}
+drawSully(0, false);
+
+let live = false, ctx, analyser, rec, stream, chunks = [], speaking = false, silence = null, busy = false;
+const player = new Audio();
+const btn = document.getElementById("call-btn");
+const statusEl = document.getElementById("status");
+const logEl = document.getElementById("log");
+const frameEl = document.getElementById("frame");
+
+document.getElementById("avatar-up").onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const fd = new FormData(); fd.append("file", file);
+  await fetch("/upload_avatar", { method: "POST", body: fd });
+  document.getElementById("custom-img").src = "/avatar_img?t=" + Date.now();
+};
+
+setInterval(() => {
+  const talking = !player.paused && !player.ended;
+  if (talking) {
+    frameEl.classList.add("speaking");
+    drawSully(4 + Math.abs(Math.sin(Date.now() / 75)) * 10, true);
+  } else {
+    frameEl.classList.remove("speaking");
+    drawSully(0, false);
+  }
+}, 50);
+
+function addMsg(cls, who, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.innerHTML = "<strong>" + who + ":</strong> " + text;
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+btn.onclick = async () => {
+  if (live) {
+    live = false; player.pause();
+    if (rec && rec.state !== "inactive") rec.stop();
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    if (ctx) ctx.close();
+    btn.innerText = "Start Live Call"; btn.style.background = "#16a34a";
+    statusEl.innerText = "Call ended.";
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(stream);
+    analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+    src.connect(analyser);
+    live = true;
+    btn.innerText = "End Live Call"; btn.style.background = "#dc2626";
+    statusEl.innerText = "Listening... speak freely.";
+    loop();
+  } catch (e) { statusEl.innerText = "Mic error: " + e.message; }
+};
+
+function loop() {
+  if (!live) return;
+  const talking = !player.paused && !player.ended;
+  if (talking || busy) {
+    statusEl.innerText = talking ? "Sully is speaking..." : "Sully is thinking...";
+    requestAnimationFrame(loop); return;
+  }
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+  const vol = data.reduce((a, b) => a + b, 0) / data.length;
+
+  if (vol > 12) {
+    silence = null;
+    if (!speaking) {
+      speaking = true; statusEl.innerText = "Hearing you..."; chunks = [];
+      rec = new MediaRecorder(stream);
+      rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      rec.onstop = async () => {
+        const blob = new Blob(chunks, { type: "audio/webm" });
+        if (blob.size < 900) return;
+        busy = true; statusEl.innerText = "Sully is thinking...";
+        try {
+          const fd = new FormData();
+          fd.append("audio", blob, "speech.webm");
+          fd.append("use_web", document.getElementById("web-cb").checked ? "true" : "false");
+          const r = await fetch("/voice_turn", { method: "POST", body: fd });
+          const j = await r.json();
+          if (!j.ignore && j.reply) {
+            addMsg("you", "You", j.user);
+            addMsg("sully", "Sully", j.reply);
+            player.src = "data:audio/mp3;base64," + j.audio_b64;
+            await player.play();
+          }
+        } catch (err) { statusEl.innerText = "Error: " + err.message; }
+        busy = false;
+      };
+      rec.start();
+    }
+  } else if (speaking) {
+    if (!silence) silence = Date.now();
+    if (Date.now() - silence > 750) {
+      speaking = false; silence = null;
+      if (rec && rec.state !== "inactive") rec.stop();
+    }
+  } else { statusEl.innerText = "Listening... speak freely."; }
+  requestAnimationFrame(loop);
+}
+
+async function sendText() {
+  const inp = document.getElementById("txt-in");
+  const val = inp.value.trim(); if (!val) return;
+  inp.value = ""; addMsg("you", "You", val);
+  const fd = new FormData();
+  fd.append("text", val);
+  fd.append("use_web", document.getElementById("web-cb").checked ? "true" : "false");
+  const r = await fetch("/text_turn", { method: "POST", body: fd });
+  const j = await r.json();
+  addMsg("sully", "Sully", j.reply);
+  player.src = "data:audio/mp3;base64," + j.audio_b64;
+  player.play();
+}
+document.getElementById("send-btn").onclick = sendText;
+document.getElementById("txt-in").onkeydown = e => { if (e.key === "Enter") sendText(); };
+</script>
+</body>
+</html>
